@@ -78,7 +78,8 @@ app.use(function (req, res, next) {
     decodeURIComponent(req.path);
   } catch (err) {
     res.locals.currentUser = null;
-    return res.render("errors/404").status(404);
+    res.status(404);
+    return res.render("errors/404");
   }
   next();
 });
