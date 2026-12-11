@@ -1,6 +1,6 @@
 #syntax=docker/dockerfile:1.4
 # Base stage for dev and build
-FROM node:22-alpine as builder_base
+FROM node:22-alpine AS builder_base
 
 EXPOSE 8030
 ENV PORT=8030
