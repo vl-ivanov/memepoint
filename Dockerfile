@@ -22,7 +22,6 @@ FROM builder_base AS deps
 
 COPY --link package.json ./
 COPY --link . .
-RUN pnpm install --frozen-lockfile
 
 # Development image
 FROM deps AS dev
@@ -30,13 +29,11 @@ FROM deps AS dev
 ENV NODE_ENV=development
 COPY --link pnpm-lock.yaml ./
 
-CMD ["sh", "-c", "pnpm install -r --offline; pnpm start"]
+CMD ["sh", "-c", "pnpm install -r; pnpm start"]
 
 # Production image, copy all the files
 FROM builder_base AS prod
 
 ENV NODE_ENV=production
 
-COPY --from=deps /srv/app/ .
-
-CMD ["sh", "-c", "pnpm install -r --offline; pnpm run prod"]
+CMD ["sh", "-c", "pnpm install -r --frozen-lockfile; pnpm run prod"]
