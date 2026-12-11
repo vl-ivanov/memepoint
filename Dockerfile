@@ -43,4 +43,4 @@ RUN npm install pm2 -g
 
 COPY --from=deps /srv/app/ .
 
-CMD ["sh", "-c", "pm2-runtime", "app.js"]
+CMD ["pm2-runtime", "app.js"]
