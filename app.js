@@ -197,6 +197,28 @@ app.get("*", (req, res) => {
   res.render("errors/404");
 });
 
+app.use((err, req, res, next) => {
+  if (res.headersSent) {
+    return next(err);
+  }
+
+  const status = err.status || err.statusCode || 500;
+  const isMissingOidcTransaction =
+    req.path === "/callback" &&
+    status === 400 &&
+    err.message?.includes('"auth_verification" cookie not found');
+
+  if (isMissingOidcTransaction) {
+    console.warn("OIDC login session expired; restarting login.");
+    return res.redirect("/login");
+  }
+
+  console.error(err);
+  res.status(status).send(
+    status >= 500 ? "Internal Server Error" : err.message,
+  );
+});
+
 mongoose.connect(dbUrl);
 
 const db = mongoose.connection;
