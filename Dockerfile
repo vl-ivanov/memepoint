@@ -5,11 +5,8 @@ FROM node:22-alpine as builder_base
 EXPOSE 8030
 ENV PORT=8030
 ENV PNPM_HOME="/root/.local/share/pnpm"
-ENV PATH="$PNPM_HOME/bin:$PATH"
+ENV PATH="$PNPM_HOME:$PATH"
 ENV CI=true
-RUN npm install pm2 -g
-ENV PM2_PUBLIC_KEY k9w24kwii01ahch
-ENV PM2_SECRET_KEY chsahszrmtttu16
 
 # Check https://github.com/nodejs/docker-node/tree/b4117f9333da4138b03a546ec926ef50a31506c3#nodealpine to understand why libc6-compat might be needed.
 RUN apk add --no-cache libc6-compat
@@ -27,7 +24,6 @@ COPY --link package.json ./
 COPY --link . .
 
 RUN pnpm install --frozen-lockfile
-RUN pnpm add -g pm2
 
 # Development image
 FROM deps AS dev
@@ -41,6 +37,9 @@ CMD ["sh", "-c", "pnpm install -r; pnpm start"]
 FROM builder_base AS prod
 
 ENV NODE_ENV=production
+ENV PM2_PUBLIC_KEY k9w24kwii01ahch
+ENV PM2_SECRET_KEY chsahszrmtttu16
+RUN npm install pm2 -g
 
 COPY --from=deps /srv/app/ .
 
