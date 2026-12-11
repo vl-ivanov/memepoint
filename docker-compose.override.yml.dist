@@ -6,8 +6,6 @@ services:
     ports:
       - "${APP_PORT:-8030}:8030"
       - "${APP_DEBUG_PORT:-9229}:9229"
-    volumes:
-      - .:/srv/app:rw
     depends_on:
       - mongo
 

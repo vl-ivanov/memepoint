@@ -1,7 +1,0 @@
-#!/bin/sh
-
-if hash docker-compose 2> /dev/null; then
-	docker-compose exec frontend sh -l
-else
-	docker compose exec frontend sh -l
-fi
