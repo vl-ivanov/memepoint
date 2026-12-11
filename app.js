@@ -148,11 +148,9 @@ app.use(session(sessionConfig));
 app.use(flash());
 
 app.use(async (req, res, next) => {
-  res.locals.gravatar = req.oidc.user?.image
-      ? req.user.image
-      : getGravatarUrl(req.user ? req.user.email : "", {
-        s: 100,
-      });
+  res.locals.gravatar = getGravatarUrl(req.oidc.user?.email || "", {
+    s: 100,
+  });
 
   res.locals.currentUser = null;
 
@@ -204,10 +202,20 @@ app.use((err, req, res, next) => {
   }
 
   const status = err.status || err.statusCode || 500;
+  // MIRACL returns a non-exchangeable code immediately after new-user registration.
+  const isMiraclRegistrationChallenge =
+    req.path === "/callback" &&
+    status === 400 &&
+    err.error === "OAUTH_WWW_AUTHENTICATE_CHALLENGE";
   const isMissingOidcTransaction =
     req.path === "/callback" &&
     status === 400 &&
     err.message?.includes('"auth_verification" cookie not found');
+
+  if (isMiraclRegistrationChallenge) {
+    console.info("MIRACL registration complete; continuing to login.");
+    return res.redirect("/login");
+  }
 
   if (isMissingOidcTransaction) {
     console.warn("OIDC login session expired; restarting login.");
