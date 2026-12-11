@@ -42,4 +42,6 @@ FROM builder_base AS prod
 
 ENV NODE_ENV=production
 
+COPY --from=deps /srv/app/ .
+
 CMD ["sh", "-c", "pm2-runtime", "app.js"]
