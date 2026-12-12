@@ -4,6 +4,7 @@ const Schema = mongoose.Schema;
 const UserSchema = new Schema({
   googleId: String,
   facebookId: String,
+  miraclId: { type: String, unique: true, sparse: true },
   image: String,
   email: String,
   username: String,

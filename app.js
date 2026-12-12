@@ -28,7 +28,6 @@ if (!dbUrl) {
 // Apply the auth middleware
 app.use(auth(openidConfig));
 
-const User = require("./models/user");
 // Generate a nonce for each request
 app.use((req, res, next) => {
   res.locals.cspNonce = crypto.randomBytes(32).toString("base64");
@@ -91,22 +90,9 @@ app.use(function (req, res, next) {
 const postRoutes = require("./routes/posts");
 const commentRoutes = require("./routes/comments");
 const pageRoutes = require("./routes/pages");
+const currentUser = require("./middleware/current-user");
 
-// Helper function to generate Gravatar URL
-function getGravatarUrl(email, options = {}) {
-  if (!email) {
-    email = "john@example.com";
-  }
-  const hash = crypto
-    .createHash("md5")
-    .update(email.toLowerCase().trim())
-    .digest("hex");
-  const size = options.s || 80;
-  const defaultImg = options.d || "mp"; // mp = mystery person (generic silhouette)
-  const rating = options.r || "g";
-  return `https://www.gravatar.com/avatar/${hash}?s=${size}&d=${defaultImg}&r=${rating}`;
-}
-
+// View locals are populated before the application routes.
 app.use((req, res, next) => {
   const currentPage = req.path
     .replace(/^\//, "")
@@ -147,42 +133,7 @@ app.use(cookieParser());
 app.use(session(sessionConfig));
 app.use(flash());
 
-app.use(async (req, res, next) => {
-  res.locals.gravatar = getGravatarUrl(req.oidc.user?.email || "", {
-    s: 100,
-  });
-
-  res.locals.currentUser = null;
-
-  if (req.oidc.user) {
-    // create user if not exists
-    const newUser = {
-      username: (req.oidc.user?.email || req.oidc.user?.sub).split("@")[0],
-      image: res.locals.gravatar,
-      email: (req.oidc.user?.email || req.oidc.user?.sub),
-      role: process.env.ADMIN_EMAIL.split(/\s*,\s*/).includes(
-          (req.oidc.user?.email || req.oidc.user?.sub),
-      ) ? "admin" : "user",
-    };
-
-    try {
-      let user = await User.findOne({email: newUser.email});
-      if (user) {
-        user.role = process.env.ADMIN_EMAIL.split(/\s*,\s*/).includes(newUser.email) ? "admin" : "user";
-        await user.save();
-      } else {
-        user = await User.create(newUser);
-      }
-      res.locals.currentUser = user;
-    } catch (e) {
-      console.log(e);
-    }
-  }
-
-  res.locals.success = req.flash("success");
-  res.locals.error = req.flash("error");
-  next();
-});
+app.use(currentUser);
 
 app.use("/", postRoutes);
 app.use("/posts/:id/comments", commentRoutes);
