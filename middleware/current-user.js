@@ -28,19 +28,41 @@ module.exports = async (req, res, next) => {
 
   try {
     const adminEmails = (process.env.ADMIN_EMAIL || "").split(/\s*,\s*/);
-    const user = await User.findOneAndUpdate(
-      { $or: [{ miraclId: profile.sub }, { email }] },
-      {
-        $set: {
-          miraclId: profile.sub,
-          email,
-          username: email.split("@")[0],
-          image: gravatar,
-          role: adminEmails.includes(email) ? "admin" : "user",
-        },
+    const update = {
+      $set: {
+        miraclId: profile.sub,
+        email,
+        username: email.split("@")[0],
+        image: gravatar,
+        role: adminEmails.includes(email) ? "admin" : "user",
       },
-      { upsert: true, new: true, runValidators: true },
-    );
+    };
+
+    // Prefer the linked identity; use email only to migrate unlinked legacy users.
+    let user = await User.findOneAndUpdate({ miraclId: profile.sub }, update, {
+      new: true,
+      runValidators: true,
+    });
+
+    if (!user) {
+      try {
+        user = await User.findOneAndUpdate(
+          { email, miraclId: null },
+          update,
+          { upsert: true, new: true, runValidators: true },
+        );
+      } catch (err) {
+        if (err.code !== 11000) {
+          throw err;
+        }
+
+        // Another request may have linked the same identity concurrently.
+        user = await User.findOne({ miraclId: profile.sub });
+        if (!user) {
+          throw err;
+        }
+      }
+    }
 
     req.user = user;
     res.locals.currentUser = user;
